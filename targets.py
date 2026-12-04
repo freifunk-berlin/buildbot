@@ -372,7 +372,7 @@ trap "echo 'trap TERM' ; podman kill worker-%(prop:workername)s ; rm -vf out.tar
 && img=$(cat $iidfile) \
 && rm -f $iidfile \
 && echo "image is $img" \
-&& %(prop:podmanCmd)s run -i --rm --log-driver=none --pids-limit=0 --network=slirp4netns --tmpfs /root:rw,size=12582912k,mode=1777 --entrypoint= $img sh -c '\
+&& %(prop:podmanCmd)s run -i --rm --log-driver=none --pids-limit=0 --tmpfs /root:rw,size=12582912k,mode=1777 --entrypoint= $img sh -c '\
 ( \
     git clone %(prop:repository)s . \
     && git checkout %(prop:got_revision)s \
