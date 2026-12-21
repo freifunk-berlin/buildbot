@@ -3,6 +3,7 @@
 
 from asyncbuild import *
 from buildbot.plugins import *
+from buildbot.process import properties
 
 # shut up, flake8 and learn to deal with bulk imports instead of loading everthing
 # explicitly! We don't bother for lines longer than 80 chars too. We don't use
@@ -216,10 +217,20 @@ def targetsFactory(f, config):
         )
     )
     f.addStep(
-        AsyncBuildGenerator(
-            targetTriggerStep,
-            name="generate builds",
+        DynamicTrigger(
+            name="trigger builds",
+            waitForFinish=True,
             haltOnFailure=True,
+            schedulerNames=["dummy/targets"],
+            set_properties={
+                'repository': properties.Property('repository'),
+                'branch': properties.Property('branch'),
+                'revision': properties.Property('revision'),
+                'got_revision': properties.Property('got_revision'),
+                'falterBranch': properties.Property('falterBranch'),
+                'falterVersion': properties.Property('falterVersion'),
+                'origbuildnumber': properties.Property('buildnumber'),
+            },
             command=[
                 "sh",
                 "-c",
@@ -298,6 +309,17 @@ cat %(kw:w)s/tunneldigger/*/*/profiles.json | jq -s . > %(kw:w)s/tunneldigger/pr
                     w=wwwdir,
                     p=pubdir,
                 ),
+            ],
+        )
+    )
+
+    f.addStep(
+        steps.SetPropertyFromCommand(
+            property="numFailedDevices",
+            command=[
+                'sh',
+                '-c',
+                util.Interpolate('find %(kw:p)s/*/*/*/faillogs -name "*.log" | wc -l', p=pubdir),
             ],
         )
     )

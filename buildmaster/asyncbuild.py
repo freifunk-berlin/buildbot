@@ -4,6 +4,7 @@
 from typing import List
 
 from buildbot.plugins import steps, util
+from buildbot.steps import trigger
 from buildbot.process import build, buildstep, logobserver
 from twisted.internet import defer
 from twisted.python import log
@@ -11,6 +12,46 @@ from twisted.python import log
 # We don't care for "too long" lines. We don't use punchcards anymore!
 # flake8: noqa
 
+
+class DynamicTrigger(trigger.Trigger, buildstep.ShellMixin):
+    def __init__(self, **kwargs):
+        cmd = kwargs['command']
+        del kwargs['command']
+        super().__init__(**kwargs)
+        kwargs = self.setupShellMixin({'command':cmd})
+        self.observer = logobserver.BufferLogObserver()
+        self.addLogObserver("stdio", self.observer)
+
+    def getLines(self):
+        lines = []
+        for line in self.observer.getStdout().split("\n"):
+            arch = str(line.strip())
+            if arch and not arch.startswith("#"):
+                lines.append(arch)
+        return lines
+
+    # @defer.inlineCallbacks
+    def getSchedulersAndProperties(self) -> list[dict[str, Any]]:
+        cmd = yield self.makeRemoteShellCommand()
+        yield self.runCommand(cmd)
+        result = cmd.results()
+        if result == util.SUCCESS:
+            scheds = []
+            for line in self.getLines():
+                target, variant = line.split(' ')
+                scheds.append({
+                    'sched_name': 'dummy/targets',
+                    'props_to_set': self.set_properties | {
+                        'target': line.split(" ")[0],
+                        'variant': line.split(" ")[1],
+                        'virtual_builder_name': f'targets/{target}',
+                        'virtual_builder_tags': [],
+                    },
+                    'unimportant': False,
+                })
+            return scheds
+        else:
+            return result
 
 # AsyncBuildGenerator dynamically generates build steps from command output.
 #
