@@ -11,7 +11,7 @@ It contains code for the following parts:
   - master.cfg - Buildbot initialization
   - packages.py - Falter APK package feeds
   - targets.py - Falter firmware images which can be flashed to devices
-  - asyncbuild.py - helper for parallelized sub-builds
+  - asyncbuild.py - helper for parallelized sub-builds ([background](https://github.com/buildbot/buildbot/issues/3088))
   - notify.py - helper for notifications over Matrix
 
 ## Prerequisites
